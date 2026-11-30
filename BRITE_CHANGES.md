@@ -10,7 +10,9 @@ digest-pinned images). See that README for infrastructure details.
 
 ## Upstream base
 
-- Current base: upstream `main` at `562d78e2d7f20db0f1d5dc63375379b3af0d07c5` ("feat: add granular signin disable flags and OIDC auto-redirect (#2857)", pre-v2.14.0 line).
+- Current base: upstream release `v2.22.0` (`d32d04916`), merged 2026-11-30 (SS-214). The earlier base was upstream `main` at `562d78e2d` (pre-v2.14.0 line).
+- v2.18.0 and later contain the fix for GHSA-3494-9j87-fj64 (admin data loaders answered without a login). Never publish an image from a base older than that.
+- Local work needs Node 24 and npm 11.17 or later (upstream `engines`, since v2.18.0).
 - To take a new upstream version: merge the upstream tag/branch into `main` via PR (prefer merge over rebase since `main` is shared), re-verify each change below survived, then publish a new image.
 
 ## Publishing images
@@ -52,6 +54,8 @@ digest-pinned images). See that README for infrastructure details.
 
 ### 5. E2E runner switched to `ubuntu-latest` (RLN-95, PR #5)
 
+> **v2.22.0 merge (SS-214):** upstream split E2E into a build job and seven shard jobs, still on WarpBuild runners. Both jobs run on `ubuntu-24.04` here, with timeouts raised to 30 minutes (build) and 60 minutes (each shard) for the smaller runners.
+
 - `.github/workflows/e2e-tests.yml`: `runs-on` changed from `warp-ubuntu-2204-x64-8x` to `ubuntu-latest`.
 - Rationale: `warp-ubuntu-2204-x64-8x` is a third-party WarpBuild custom runner label inherited unchanged from upstream. Every E2E run on this repo sat `queued` indefinitely and was never actually executed (confirmed via run history back to 2026-07-01) - no WarpBuild runner with that label is reachable from this fork. Note `.github/workflows/publish.yml` (upstream's original Docker publish workflow, distinct from Brite's own `publish_brite_documenso.yml`) also references WarpBuild runners (`warp-ubuntu-latest-x64-4x`/`arm64-4x`), but that workflow has never run in this fork either - it only triggers on push to a `release` branch, which doesn't exist here (only `main` and feature branches). So this isn't "Brite has a working WarpBuild integration elsewhere" - it's a second, differently-masked instance of the same inherited-but-never-verified dependency. Switching E2E to `ubuntu-latest`, the runner every workflow that has actually executed in this fork uses, lets the suite run; confirmed passing end-to-end in ~55 minutes.
 - `packages/app-tests/visual-regression/field-meta-pdf-1.png`: this is the first time E2E has ever completed on this repo, and it surfaced a genuinely stale reference image - the "Signature Tests" page baseline still showed upstream Documenso's original black-outline logo mark used as this fixture's demo signature image (`packages/assets/logo_icon.png`), even though that file was replaced with Brite's orange icon back in the branding change (#2) - the baseline was simply never regenerated since E2E never ran to catch it. Verified the new baseline renders byte-identical (zero differing pixels) across 5 separate runs before committing it. Not a rendering/environment bug - traced to the actual source asset and confirmed via an independent third-party PDF renderer (poppler). The other two comparisons that showed large diffs in the first run (`alignment-pdf-3`, `field-meta-7`) are the certificate page, which this test intentionally compares against a blank placeholder and expects a large diff (`> 20000`) - both already passed correctly and needed no change.
@@ -82,10 +86,14 @@ digest-pinned images). See that README for infrastructure details.
 
 ### 8. CI runners pinned to `ubuntu-24.04` (BL-3903)
 
+> **v2.22.0 merge (SS-214):** the pin is kept. Upstream now ships Playwright 1.64.1, so the pin may no longer be needed; unpin in its own PR after a green run on `ubuntu-latest`.
+
 - `.github/workflows/ci.yml`, `e2e-tests.yml` and `codeql-analysis.yml`: `runs-on: ubuntu-24.04` instead of `ubuntu-latest`.
 - Rationale: GitHub moved `ubuntu-latest` to Ubuntu 26.04 after the last green run (2026-09-30). Playwright 1.56.1 (pinned in `package.json`) refuses to install Chromium there ("Playwright does not support chromium on ubuntu26.04-x64"), so `npm ci` failed in Build App, E2E Tests and CodeQL on every PR. `publish_brite_documenso.yml` builds inside Docker and is unaffected, so it stays on `ubuntu-latest`. Unpin when Playwright is upgraded to a version that supports 26.04.
 
 ### 9. Dev/E2E MinIO image moved off Docker Hub (PR #7)
+
+> **Dropped in the v2.22.0 merge (SS-214).** Upstream removed MinIO from `docker/development/compose.yml` (documenso/documenso#3441), so the fork carries no change there any more. The text below is history.
 
 - `docker/development/compose.yml`: the `minio` service image changed from upstream's unpinned `minio/minio` to `cgr.dev/chainguard/minio:latest-dev@sha256:8d5a0265f0e18fb3b29f95598147f1cc2a86b782181668bad176b0e90cce9569` (MinIO `RELEASE.2026-09-22T19-25-18Z`). The `entrypoint`/`command` (create the `documenso` bucket directory, then `minio server`) is unchanged.
 - Rationale: `minio/minio` (and `minio/mc`) no longer exist on Docker Hub, so `npm run dx:up` failed with "pull access denied for minio/minio" and the "Playwright Tests" workflow failed before any test ran (run 36721868859, 2026-09-30). `quay.io/minio/minio` and `ghcr.io/minio/minio` also refuse anonymous pulls. Chainguard's image is the same MinIO server binary, rebuilt continuously and pullable anonymously. `latest-dev` is used instead of `latest` because `latest` ships without a shell and the compose `command` runs `sh -c`. Verified locally: the server starts, lists the `documenso` bucket, and accepts S3 put/get with the `.env.example` credentials.
@@ -101,6 +109,8 @@ digest-pinned images). See that README for infrastructure details.
 - Tests: `packages/lib/utils/render-email-nul-bytes.test.tsx` renders the invite, completed, reminder and direct template emails (HTML and text) for title and sender name lengths 1 to 120 and asserts no `\0` and complete output. Without the fix the invite and reminder HTML cases fail; the completed, direct template and plain text cases did not hit a block boundary at these lengths and stay as regression guards.
 
 ### 11. Branding logos upload through the server (BL-3903)
+
+> **Dropped in the v2.22.0 merge (SS-214).** Upstream v2.15.0 removed the presigned branding upload (documenso/documenso#3053): logos now go through a server-validated tRPC route (`packages/lib/server-only/branding/store-branding-logo.ts`), which re-encodes the image and stores it with `putFileServerSide`. `POST /api/files/upload-image`, `putImageFile`, `image-upload.ts` and their tests are removed, and `/api/files/presigned-post-url` is gone upstream. Saved `brandingLogo` values keep the same `{ type, data }` shape. The text below is history.
 
 - `apps/remix/server/api/files/files.ts`: new `POST /api/files/upload-image` route. Same auth as `/upload-pdf` (session or embedding presign token). It accepts PNG, JPEG or WebP up to 5 MB (`packages/lib/universal/upload/image-upload.ts`, `validateImageUpload`) and stores the file with `putFileServerSide`. It returns `{ type, data }`, the same shape `putFile` returned, so saved `brandingLogo` values and the logo read routes are unchanged.
 - `apps/remix/server/router.ts`: the route gets the same `fileRateLimitMiddleware` as `/upload-pdf`, plus a Hono `bodyLimit` (5 MB + 64 KB) so an oversized body is refused (413) before it is buffered.
@@ -125,3 +135,13 @@ digest-pinned images). See that README for infrastructure details.
 - Distribute (`distribute-envelope.ts` -> `updateDocumentMeta`) and the redirect/distribution-method updates only write the fields they list, so they never clear `emailLogoUrl`. A meta update that sets it is recorded as an `EMAIL_LOGO_URL` entry of `DOCUMENT_META_DIFF_TYPE` (`utils/document-audit-logs.ts`).
 - Tests: `utils/envelope-email-logo.test.ts` (allowlists and URL rules), `utils/envelope-email-logo-email.test.tsx` (invite, completed, reminder render with an envelope logo, the team logo and the Brite logo), `server-only/email/get-email-context.test.ts` (wiring, Sales team, kill switch, internal emails), `types/document-meta.test.ts`, `utils/document-audit-logs-email-logo.test.ts`, `jobs/definitions/emails/send-document-deleted-emails.test.ts`.
 - Rationale: RLN consumers signed up through a partner (The Home Depot, Costco, JCPenney, ...), so their signing emails should carry that partner's mark, not one logo for every channel. One per-envelope field keeps a single team, API token and webhook for every channel (one team per channel would need a token, secret and webhook each, and every cancel, resend and reconcile path in doc-composer would have to resolve it). Brite Sales (team 13) is never on the team allowlist and keeps the Brite logo.
+
+### 13. Upstream v2.22.0 merge notes (SS-214)
+
+- Merge of upstream tag `v2.22.0` into `main` (173 upstream commits). 16 files conflicted. Changes 9 and 11 were dropped because upstream now covers them; every other change above was kept.
+- Invite, resend and reminder emails: upstream added the hidden-sender-details wording and the new-account warning (`newAccountWarningSenderEmail`). Both sit next to the Brite `senderName` prop; an allowlisted envelope sender name still wins for the subject and default message.
+- `duplicate-envelope.ts` and `create-document-from-direct-template.ts`: upstream content-field copy logic and the Brite sender-name and email-logo rules are both kept.
+- `admin-user-created.tsx` uses upstream's `getEmailAssetUrl` with the Brite alt text.
+- The new-account warning and "disable the sender when a recipient reports them" are Documenso cloud only (`IS_DOCUMENSO_CLOUD`, or `NEXT_PRIVATE_SHOW_NEW_ACCOUNT_EMAIL_WARNING=true` for the warning). Leave that env unset.
+- Database: upstream adds 6 migrations dated before the two Brite migrations (`20261109140858`, `20261116215647`). `prisma migrate deploy` applies them out of order without error (checked against a database migrated with `v2.14.0-brite.10`). Two of them lowercase `User.email` and `Recipient.email`; a user whose email differs only by case from another user's is left as is and must be merged by hand. Rolling back to a `v2.14.0-brite.*` image leaves the new tables and lowercased emails in place.
+

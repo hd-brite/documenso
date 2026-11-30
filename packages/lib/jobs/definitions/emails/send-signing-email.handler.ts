@@ -26,6 +26,7 @@ import { unsafeBuildEnvelopeIdQuery } from '../../../utils/envelope';
 import { getInviteSenderName, getSenderInviteText } from '../../../utils/envelope-sender';
 import { renderCustomEmailTemplate } from '../../../utils/render-custom-email-template';
 import { renderEmailWithI18N } from '../../../utils/render-email-with-i18n';
+import { shouldShowNewAccountWarning } from '../../../utils/sender-trust';
 import type { JobRunIO } from '../../client/_internal/job';
 import type { TSendSigningEmailJobDefinition } from './send-signing-email';
 
@@ -41,6 +42,7 @@ export const run = async ({ payload, io }: { payload: TSendSigningEmailJobDefini
         id: true,
         email: true,
         name: true,
+        createdAt: true,
       },
     }),
     prisma.envelope.findFirstOrThrow({
@@ -188,6 +190,13 @@ export const run = async ({ payload, io }: { payload: TSendSigningEmailJobDefini
   const signDocumentLink = `${NEXT_PUBLIC_WEBAPP_URL()}/sign/${recipient.token}`;
   const reportUrl = `${NEXT_PUBLIC_WEBAPP_URL()}/report/${recipient.token}`;
 
+  const showNewAccountWarning =
+    !selfSigner &&
+    shouldShowNewAccountWarning({
+      userCreatedAt: user.createdAt,
+      organisationClaim: claims,
+    });
+
   const template = createElement(DocumentInviteEmailTemplate, {
     documentName: envelope.title,
     inviterName: user.name || undefined,
@@ -204,6 +213,7 @@ export const run = async ({ payload, io }: { payload: TSendSigningEmailJobDefini
     includeSenderDetails: settings.includeSenderDetails,
     reportUrl,
     senderName,
+    newAccountWarningSenderEmail: showNewAccountWarning ? user.email : undefined,
   });
 
   if (isRecipientEmailValidForSending(recipient)) {

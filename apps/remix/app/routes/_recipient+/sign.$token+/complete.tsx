@@ -100,16 +100,8 @@ export default function CompletedSigningPage({ loaderData }: Route.ComponentProp
 
   const cspNonce = useCspNonce();
 
-  const {
-    isDocumentAccessValid,
-    canSignUp,
-    recipientName,
-    signatures,
-    document,
-    recipient,
-    recipientEmail,
-    branding,
-  } = loaderData;
+  const { isDocumentAccessValid, canSignUp, recipientName, signatures, document, recipient, recipientEmail, branding } =
+    loaderData;
 
   // Poll signing status every few seconds
   const { data: signingStatusData } = trpc.envelope.signingStatus.useQuery(

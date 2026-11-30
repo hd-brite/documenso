@@ -1,5 +1,6 @@
 import { tsRestHonoApp } from '@documenso/api/hono';
 import { auth } from '@documenso/auth/server';
+import { rejectEmbedSessionMiddleware } from '@documenso/auth/server/lib/session/embed-session-restrictions';
 import { csc } from '@documenso/ee/server-only/signing/csc/hono';
 import { jobsClient } from '@documenso/lib/jobs/client';
 import { LicenseClient } from '@documenso/lib/server-only/license/license-client';
@@ -14,12 +15,10 @@ import {
 import { TelemetryClient } from '@documenso/lib/server-only/telemetry/telemetry-client';
 import { migrateDeletedAccountServiceAccount } from '@documenso/lib/server-only/user/service-accounts/deleted-account';
 import { migrateLegacyServiceAccount } from '@documenso/lib/server-only/user/service-accounts/legacy-service-account';
-import { IMAGE_UPLOAD_SIZE_LIMIT_BYTES } from '@documenso/lib/universal/upload/image-upload';
 import { env } from '@documenso/lib/utils/env';
 import { logger } from '@documenso/lib/utils/logger';
 import { openApiDocument } from '@documenso/trpc/server/open-api';
 import { Hono } from 'hono';
-import { bodyLimit } from 'hono/body-limit';
 import { contextStorage } from 'hono/context-storage';
 import { cors } from 'hono/cors';
 import type { RequestIdVariables } from 'hono/request-id';
@@ -30,6 +29,7 @@ import { aiRoute } from './api/ai/route';
 import { downloadRoute } from './api/download/download';
 import { filesRoute } from './api/files/files';
 import { type AppContext, appContext } from './context';
+import { csrfMiddleware } from './csrf-middleware';
 import { appMiddleware } from './middleware';
 import { securityHeadersMiddleware } from './security-headers';
 import { openApiTrpcServerHandler } from './trpc/hono-trpc-open-api';
@@ -48,7 +48,9 @@ export interface HonoEnv {
   };
 }
 
-const app = new Hono<HonoEnv>();
+const basePath = (env('NEXT_PUBLIC_BASE_PATH') ?? '').replace(/\/$/, '');
+
+const app = new Hono<HonoEnv>().basePath(basePath || '/');
 
 /**
  * Database-backed rate limiting for API routes.
@@ -94,6 +96,21 @@ app.use(async (c, next) => {
   await next();
 });
 
+// CSRF: mount on every route that accepts a session cookie. Must run after the logger.
+// Not mounted on `/api/v1` (Authorization header only, see `authenticatedMiddleware`),
+// `/api/jobs` (signature auth) or `/api/csc` (GET only).
+app.use('/api/auth/*', csrfMiddleware);
+app.use('/api/trpc/*', csrfMiddleware);
+app.use('/api/v2/*', csrfMiddleware);
+app.use('/api/v2-beta/*', csrfMiddleware);
+app.use('/api/files/*', csrfMiddleware);
+app.use('/api/ai/*', csrfMiddleware);
+
+// Embed sessions are signing-only. `/api/files` instead ignores them per route
+// (`getOptionalNonEmbedSession`) so embedded authoring on a host that also ran
+// embedded signing still falls through to its presign token.
+app.use('/api/ai/*', rejectEmbedSessionMiddleware);
+
 // Apply cors and rate limits to API routes.
 app.use(`/api/v1/*`, cors());
 app.use('/api/v1/*', apiV1RateLimitMiddleware);
@@ -107,17 +124,6 @@ app.route('/api/auth', auth);
 
 // Files route.
 app.use('/api/files/upload-pdf', fileRateLimitMiddleware);
-app.use('/api/files/presigned-post-url', fileRateLimitMiddleware);
-app.use('/api/files/upload-image', fileRateLimitMiddleware);
-// Brite: refuse oversized logo uploads before the multipart body is buffered.
-// 64 KB on top of the file limit leaves room for the multipart headers.
-app.use(
-  '/api/files/upload-image',
-  bodyLimit({
-    maxSize: IMAGE_UPLOAD_SIZE_LIMIT_BYTES + 64 * 1024,
-    onError: (c) => c.json({ error: 'File too large' }, 413),
-  }),
-);
 app.route('/api/files', filesRoute);
 
 // AI route.

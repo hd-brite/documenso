@@ -90,7 +90,13 @@ describe('withEnvelopeSenderName', () => {
   });
 
   it('does not prefix a name that already starts with "No Reply", "No-Reply" or "Noreply"', () => {
-    for (const senderName of ['No Reply - Shaun Ross', 'no reply - x', 'NO REPLY Design Services', 'No-Reply - Shaun Ross', 'Noreply Shaun Ross']) {
+    for (const senderName of [
+      'No Reply - Shaun Ross',
+      'no reply - x',
+      'NO REPLY Design Services',
+      'No-Reply - Shaun Ross',
+      'Noreply Shaun Ross',
+    ]) {
       expect(withEnvelopeSenderName(instanceSender, { senderName }, RLN_TEAM_ID).name).toBe(senderName);
     }
   });
