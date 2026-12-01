@@ -58,7 +58,14 @@ export const run = async ({ payload, io }: { payload: TSendSigningRejectionEmail
 
   const { user: documentOwner } = envelope;
 
-  const isEmailEnabled = extractDerivedDocumentEmailSettings(envelope.documentMeta).recipientSigningRequest;
+  const emailSettings = extractDerivedDocumentEmailSettings(envelope.documentMeta);
+
+  const isEmailEnabled = emailSettings.recipientSigningRequest;
+
+  // Brite (SS-216): upstream has no setting for the owner's "rejected by" notice, so an envelope
+  // with every owner email turned off still mailed the owner. It now follows `recipientSigned`,
+  // the setting for telling the owner what a recipient did. The recipient's confirmation is unchanged.
+  const isOwnerNotificationEnabled = emailSettings.recipientSigned;
 
   if (!isEmailEnabled) {
     return;
@@ -113,6 +120,10 @@ export const run = async ({ payload, io }: { payload: TSendSigningRejectionEmail
 
   // Send notification email to document owner
   await io.runTask('send-owner-notification-email', async () => {
+    if (!isOwnerNotificationEnabled) {
+      return;
+    }
+
     const ownerTemplate = createElement(DocumentRejectedEmail, {
       recipientName: recipient.name,
       documentName: envelope.title,
