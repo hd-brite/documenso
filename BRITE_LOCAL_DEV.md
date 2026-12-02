@@ -16,11 +16,12 @@ Node 24.22.3 and npm 11.19.1.
 ## Start it
 
 ```sh
-cp .env.example .env
+[ -f .env ] || cp .env.example .env
 npm run dx
 npm run dev
 ```
 
+- The first line copies the example only when you have no `.env` yet, so a later run keeps your own settings.
 - `npm run dx` runs `npm ci`, starts the containers in `docker/development/compose.yml`, applies the Prisma migrations and seeds the database. The first run takes a few minutes because it builds the Gotenberg image.
 - `npm run dev` compiles the translations and starts the app (`react-router dev`). Keep it running in its own terminal.
 - `npm run d` does both in one command.
