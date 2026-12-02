@@ -76,6 +76,8 @@ docker exec database psql -U documenso -d documenso -c 'select id, url, name fro
 The `url` column matches the `/t/<url>/` part of the address bar when you are in that team.
 
 To accept DOCX uploads, uncomment the four `NEXT_PRIVATE_DOCUMENT_CONVERSION_*` lines in `.env`.
+If your `.env` is older and does not have them, copy those four lines from `.env.example` into
+it. Do not replace the whole file.
 
 ## Stop and reset
 
