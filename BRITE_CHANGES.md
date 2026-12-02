@@ -15,6 +15,10 @@ digest-pinned images). See that README for infrastructure details.
 - Local work needs Node 24 and npm 11.17 or later (upstream `engines`, since v2.18.0).
 - To take a new upstream version: merge the upstream tag/branch into `main` via PR (prefer merge over rebase since `main` is shared), re-verify each change below survived, then publish a new image.
 
+## Running the fork locally
+
+- See [`BRITE_LOCAL_DEV.md`](./BRITE_LOCAL_DEV.md) (SS-222). It is a Brite-only file with no upstream counterpart, so an upstream merge cannot conflict with it. It documents upstream's own dev tooling and changes no behavior.
+
 ## Publishing images
 
 - CI: `.github/workflows/publish_brite_documenso.yml`
