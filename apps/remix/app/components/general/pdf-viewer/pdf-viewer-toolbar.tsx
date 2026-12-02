@@ -6,7 +6,7 @@ import {
 import { cn } from '@documenso/ui/lib/utils';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { EyeIcon, EyeOffIcon, ZoomInIcon, ZoomOutIcon } from 'lucide-react';
-import { useLayoutEffect, useState } from 'react';
+import { type ReactNode, useLayoutEffect, useState } from 'react';
 
 import type { ScrollTarget } from '../virtual-list/use-virtual-list';
 
@@ -20,12 +20,18 @@ export type EnvelopePdfViewerToolbarProps = {
   scrollParentRef: ScrollTarget;
 
   className?: string;
+
+  /**
+   * Extra content rendered at the end of the toolbar.
+   */
+  children?: ReactNode;
 };
 
 export const EnvelopePdfViewerToolbar = ({
   controls = ['zoom'],
   scrollParentRef,
   className,
+  children,
 }: EnvelopePdfViewerToolbarProps) => {
   const { t } = useLingui();
 
@@ -191,6 +197,14 @@ export const EnvelopePdfViewerToolbar = ({
           {isContentsHidden ? <EyeOffIcon className="h-4 w-4" /> : <EyeIcon className="h-4 w-4" />}
           <Trans>Contents</Trans>
         </button>
+      )}
+
+      {children && (
+        <>
+          <div className="mx-1 h-5 w-px bg-border" />
+
+          {children}
+        </>
       )}
     </div>
   );

@@ -36,6 +36,7 @@ import { PublicLegalLinks } from '~/components/general/public-legal-links';
 import { BrandingLogo } from '../branding-logo';
 import { DocumentSigningAttachmentsPopover } from '../document-signing/document-signing-attachments-popover';
 import { EnvelopeItemSelector } from '../envelope-editor/envelope-file-selector';
+import { EnvelopeSignerToolbarFieldProgress } from '../envelope-signing/envelope-signer-field-progress';
 import EnvelopeSignerForm from '../envelope-signing/envelope-signer-form';
 import { EnvelopeSignerHeader } from '../envelope-signing/envelope-signer-header';
 import { DocumentSigningMobileWidget } from './document-signing-mobile-widget';
@@ -278,7 +279,8 @@ export const DocumentSigningPageViewV2 = () => {
                   errorMessage={PDF_VIEWER_ERROR_MESSAGES.signing}
                   toolbar={['zoom']}
                   // Todo: Content - Decide how to manage zooming on mobile.
-                  toolbarClassName="hidden lg:flex"
+                  toolbarClassName="hidden gap-x-1 p-2 lg:flex [&>button>svg]:h-5 [&>button>svg]:w-5 [&>button]:p-2.5 [&>button]:text-sm"
+                  toolbarContent={<EnvelopeSignerToolbarFieldProgress />}
                 />
               ) : (
                 <div className="flex flex-col items-center justify-center py-32">
