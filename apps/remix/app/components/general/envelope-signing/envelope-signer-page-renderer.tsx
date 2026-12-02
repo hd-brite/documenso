@@ -156,7 +156,10 @@ export const EnvelopeSignerPageRenderer = ({ pageData }: { pageData: PageRenderD
 
     const isValidating = showPendingFieldTooltip && isFieldUnsignedAndRequired(fieldToRender);
 
-    const color = fieldToRender.fieldMeta?.readOnly ? 'readOnly' : isValidating ? 'orange' : 'green';
+    // Brite: the outline shows what still needs action from page load, not only after "Next field".
+    const isActionRequired = isFieldUnsignedAndRequired(fieldToRender);
+
+    const color = fieldToRender.fieldMeta?.readOnly ? 'readOnly' : isActionRequired ? 'orange' : 'green';
 
     const { fieldGroup } = renderField({
       scale,
