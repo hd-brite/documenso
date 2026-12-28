@@ -157,3 +157,11 @@ digest-pinned images). See that README for infrastructure details.
 - Default behavior is the same as upstream: `recipientSigned` defaults to true. A user who turns off "email the owner when a recipient signs" in the app now also gets no rejection notice.
 - Rationale: Brite envelopes are created with an API token, so the "owner" is the token's user and not the person who sent the document. doc-composer turns the owner emails off on every envelope (`recipientSigned`, `ownerDocumentCompleted`, `ownerRecipientExpired`, `ownerDocumentCreated` sent as false at distribute) and teams follow signing in Brite or in the Brite Sign app.
 - Tests: `jobs/definitions/emails/send-rejection-emails.handler.test.ts` (mocked Prisma and mailers).
+
+### 15. See-through field boxes (SS-355)
+
+- `packages/ui/lib/recipient-colors.ts`: `DEFAULT_RECT_BACKGROUND` goes from 95% white to 20% white, so a signer can read the document text under a field box. The coloured border is unchanged. The small checkbox and radio controls stay solid.
+- `packages/ui/lib/field-root-container-classes.ts`: `bg-white/90` goes to `bg-white/20`. The v2 signing page reads the box colour from this class, so it is the value signers see.
+- The finished PDF is unaffected: it never drew the box.
+- Test: `packages/lib/universal/field-renderer/field-rect-background.test.ts`.
+- Rationale: on some contracts the signature box hid part of the terms being signed.
