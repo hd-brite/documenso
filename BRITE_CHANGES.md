@@ -15,6 +15,10 @@ digest-pinned images). See that README for infrastructure details.
 - Local work needs Node 24 and npm 11.17 or later (upstream `engines`, since v2.18.0).
 - To take a new upstream version: merge the upstream tag/branch into `main` via PR (prefer merge over rebase since `main` is shared), re-verify each change below survived, then publish a new image.
 
+## Running the fork locally
+
+- See [`BRITE_LOCAL_DEV.md`](./BRITE_LOCAL_DEV.md) (SS-222). It is a Brite-only file with no upstream counterpart, so an upstream merge cannot conflict with it. It documents upstream's own dev tooling and changes no behavior.
+
 ## Publishing images
 
 - CI: `.github/workflows/publish_brite_documenso.yml`
@@ -154,7 +158,15 @@ digest-pinned images). See that README for infrastructure details.
 - Rationale: Brite envelopes are created with an API token, so the "owner" is the token's user and not the person who sent the document. doc-composer turns the owner emails off on every envelope (`recipientSigned`, `ownerDocumentCompleted`, `ownerRecipientExpired`, `ownerDocumentCreated` sent as false at distribute) and teams follow signing in Brite or in the Brite Sign app.
 - Tests: `jobs/definitions/emails/send-rejection-emails.handler.test.ts` (mocked Prisma and mailers).
 
-### 15. Signing page: field colors on load, larger zoom bar with Next Field and checkbox placeholders (SS-221)
+### 15. See-through field boxes (SS-355)
+
+- `packages/ui/lib/recipient-colors.ts`: `DEFAULT_RECT_BACKGROUND` goes from 95% white to 20% white, so a signer can read the document text under a field box. The coloured border is unchanged. The small checkbox and radio controls stay solid.
+- `packages/ui/lib/field-root-container-classes.ts`: `bg-white/90` goes to `bg-white/20`. The v2 signing page reads the box colour from this class, so it is the value signers see.
+- The finished PDF is unaffected: it never drew the box.
+- Test: `packages/lib/universal/field-renderer/field-rect-background.test.ts`.
+- Rationale: on some contracts the signature box hid part of the terms being signed.
+
+### 16. Signing page: field colors on load, larger zoom bar with Next Field and checkbox placeholders (SS-221)
 
 - `apps/remix/app/components/general/envelope-signing/envelope-signer-page-renderer.tsx`: a field's outline color no longer waits for "Next Field". From page load a required field that still needs action is orange and every other field is green: optional fields and completed required fields. A required field turns green when the signer completes it and orange again when the signer clears it. Read-only fields stay grey. `isValidating` (the `data-validate` state that custom embed CSS can style) still only turns on after "Next Field", as upstream has it.
 - `apps/remix/app/components/general/envelope-signing/envelope-signer-field-progress.tsx` (new): the "fields remaining" count and the "Next Field" / "Complete" control as one component. `envelope-signer-header.tsx` renders it in place of its own copy and the floating toolbar renders it too (`EnvelopeSignerToolbarFieldProgress`), so the two places cannot drift. The toolbar copy is `aria-hidden` and out of the tab order: it is a pointer shortcut and the header stays the single accessible control. A second button with the same role and name would also break every upstream E2E test that clicks "Complete" or "Next Field" by name, at each upstream merge.
