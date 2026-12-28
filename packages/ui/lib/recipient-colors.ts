@@ -16,7 +16,8 @@ export type RecipientColorStyles = {
   comboBoxItem: string;
 };
 
-export const DEFAULT_RECT_BACKGROUND = 'rgba(255, 255, 255, 0.95)';
+// Brite (SS-355): field boxes are see-through so the signer can read the document text under them.
+export const DEFAULT_RECT_BACKGROUND = 'rgba(255, 255, 255, 0.2)';
 
 // !: values of the declared variable to do all the background, border and shadow styles.
 const RECIPIENT_COLOR_STYLES: Record<TRecipientColor, () => RecipientColorStyles> = {
