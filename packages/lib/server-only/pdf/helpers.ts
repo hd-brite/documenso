@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { AppError, AppErrorCode } from '@documenso/lib/errors/app-error';
+import { FIELD_CHECKBOX_META_DEFAULT_VALUES } from '@documenso/lib/types/field-meta';
 import { FontLibrary } from '@documenso/skia-canvas';
 import type { Recipient } from '@prisma/client';
 import { FieldType } from '@prisma/client';
@@ -120,6 +121,12 @@ export const parseFieldMetaFromPlaceholder = (
     } else {
       parsedFieldMeta[property] = value;
     }
+  }
+
+  // Brite: a placeholder cannot list options, and a checkbox without options renders no box and
+  // cannot be checked. `{{checkbox, r1}}` gets the defaults later, but any property skips them.
+  if (fieldType === FieldType.CHECKBOX) {
+    return { ...parsedFieldMeta, values: FIELD_CHECKBOX_META_DEFAULT_VALUES.values };
   }
 
   return parsedFieldMeta;

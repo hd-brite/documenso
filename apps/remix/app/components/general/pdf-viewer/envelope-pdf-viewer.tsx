@@ -4,7 +4,7 @@ import { cn } from '@documenso/ui/lib/utils';
 import { Alert, AlertDescription, AlertTitle } from '@documenso/ui/primitives/alert';
 import type { MessageDescriptor } from '@lingui/core';
 import { Trans, useLingui } from '@lingui/react/macro';
-import { useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 
 import type { PDFViewerProps } from './pdf-viewer';
 import PDFViewerLazy from './pdf-viewer-lazy';
@@ -20,12 +20,15 @@ export type EnvelopePdfViewerProps = {
   toolbar?: EnvelopePdfViewerToolbarControl[];
 
   toolbarClassName?: string;
+
+  toolbarContent?: ReactNode;
 } & Omit<PDFViewerProps, 'data'>;
 
 export const EnvelopePdfViewer = ({
   errorMessage,
   toolbar,
   toolbarClassName,
+  toolbarContent,
   className,
   ...props
 }: EnvelopePdfViewerProps) => {
@@ -72,7 +75,9 @@ export const EnvelopePdfViewer = ({
           controls={toolbar}
           scrollParentRef={props.scrollParentRef}
           className={toolbarClassName}
-        />
+        >
+          {toolbarContent}
+        </EnvelopePdfViewerToolbar>
       )}
     </>
   );
