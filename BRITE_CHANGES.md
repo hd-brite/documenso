@@ -161,6 +161,7 @@ digest-pinned images). See that README for infrastructure details.
 ### 15. See-through field boxes (SS-355)
 
 - `packages/ui/lib/recipient-colors.ts`: `DEFAULT_RECT_BACKGROUND` goes from 95% white to 20% white, so a signer can read the document text under a field box. The coloured border is unchanged. The small checkbox and radio controls stay solid.
+- `packages/ui/lib/field-root-container-classes.ts`: `bg-white/90` goes to `bg-white/20`. The v2 signing page reads the box colour from this class, so it is the value signers see.
 - The finished PDF is unaffected: it never drew the box.
 - Test: `packages/lib/universal/field-renderer/field-rect-background.test.ts`.
 - Rationale: on some contracts the signature box hid part of the terms being signed.
